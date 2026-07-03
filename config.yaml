@@ -1,0 +1,64 @@
+schema: spec-driven
+
+project_name: xxx
+
+technology_stack:
+  frontend:
+    framework: "Vue 3.5.x + <script setup> + Composition API"
+    language: "TypeScript 5.9.x"
+    build_tool: "Vite 7.3.1"
+    ui_library: "Element Plus 2.13.5"
+    icon_library: "@element-plus/icons-vue"
+    styling: "SCSS / Sass 1.98.0"
+    utility_css: "Tailwind CSS 4.2.1"
+    state_management: "Pinia 3.0.4 + pinia-plugin-persistedstate"
+    routing: "Vue Router 5.x"
+    request: "Axios 1.13.6"
+    date: "dayjs 1.11.20"
+    qrcode: "qrcode + jsqr"
+    image: "html-to-image + html2canvas"
+    markdown: "marked + vue-markdown-render"
+    i18n: "i18n-auto-extractor"
+    carousel: "vue3-carousel"
+    payment: "@stripe/stripe-js"
+    geo: "@turf/helpers"
+    ua: "ua-parser-js"
+
+  # 通用规则（强制 AI 遵守）
+  rules:
+    - "必须使用 Vue 3 <script setup lang='ts'> 语法，禁止选项式 API"
+    - "必须使用 TypeScript"
+    - "必须使用 Vite 作为构建工具，禁止 Webpack / Vue CLI"
+    - "UI 组件必须使用 Element Plus"
+    - "样式文件必须使用 SCSS，禁止原生 CSS、Less、Stylus"
+    - "必须使用 Tailwind CSS v4 工具类，可与 SCSS 混合使用"
+    - "状态管理必须使用 Pinia + 持久化插件"
+    - "路由必须使用 Vue Router 5"
+    - "网络请求必须使用 Axios"
+    - "日期处理必须使用 dayjs"
+    - "二维码必须使用 qrcode + jsqr"
+    - "图标必须使用 @element-plus/icons-vue"
+    - "禁止安装、使用、提及未在 config 中声明的依赖"
+    - "组件、工具类、样式必须符合项目现有规范"
+    - "自动导入使用 unplugin-auto-import + unplugin-vue-components"
+    - "代码必须通过 ESLint + vue-tsc 类型检查"
+    - "文件命名统一使用 kebab-case：user-login.vue、use-user.ts"
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours

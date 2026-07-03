@@ -1,0 +1,165 @@
+# 项目规范解读 + 配套工程化落地完整配置
+## 一、整体技术栈核心摘要
+### 前端完整依赖清单（锁定版本）
+| 分类 | 依赖 & 版本 | 用途 |
+|------|------------|------|
+| 框架 | Vue 3.5.x + <script setup> | 单文件组件，组合式API唯一写法 |
+| 类型 | TypeScript 5.9.x | 全项目TS强类型约束 |
+| 构建 | Vite 7.3.1 | 打包/开发服务，禁用Webpack/Vue CLI |
+| UI | Element Plus 2.13.5 + @element-plus/icons-vue | 全局组件、图标统一来源 |
+| 样式 | Sass 1.98.0(SCSS) + Tailwind CSS 4.2.1 | 混合书写样式，不允许原生CSS/Less |
+| 状态 | Pinia 3.0.4 + pinia-plugin-persistedstate | 全局状态+本地持久化 |
+| 路由 | Vue Router 5.x | 页面路由管理 |
+| 请求 | Axios 1.13.6 | 接口统一请求封装 |
+| 工具库 | dayjs 1.11.20、ua-parser-js、@turf/helpers | 日期、UA解析、地理计算 |
+| 多媒体 | qrcode+jsqr、html-to-image+html2canvas、vue3-carousel | 二维码、截图、轮播 |
+| 文档 | marked + vue-markdown-render | Markdown渲染 |
+| 国际化 | i18n-auto-extractor | 多语言自动提取 |
+| 支付 | @stripe/stripe-js | 海外支付组件 |
+
+## 二、强制编码规范（rules 逐条落地约束）
+### 1. 组件语法强制约束
+1. 所有 `.vue` 文件统一使用 `<script setup lang="ts">`，**完全禁用 Options API（data/methods/computed 选项式写法）**
+```vue
+<!-- ✅ 标准模板 -->
+<template>
+  <div class="w-full py-4"></div>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+const name = ref('xxx')
+</script>
+
+<style scoped lang="scss">
+// scss 样式，可混合tailwind
+</style>
+```
+2. 文件命名：**kebab-case 短横线分隔**
+- 页面组件：`user-login.vue`、`order-list.vue`
+- 组合式函数：`use-user.ts`、`use-table.ts`
+- 工具/常量：`request-axios.ts`、`date-dayjs.ts`
+
+### 2. 依赖使用红线
+- 仅可安装、导入上述 tech stack 内声明的包；**禁止引入未列出第三方库**
+- 图标统一从 `@element-plus/icons-vue` 导入，不使用本地svg、其他图标库
+
+### 3. 样式规范
+- 样式块必须 `lang="scss"`，禁止 css / less / stylus
+- 同时启用 Tailwind CSS v4，页面优先使用工具类，复杂私有样式写在scoped scss内
+- 全局样式统一放入 `src/assets/styles/`，分文件：`var.scss`、`reset.scss`
+
+### 4. 工程化强制配套（自动导入、校验）
+1. 自动导入插件：`unplugin-auto-import` + `unplugin-vue-components`
+   - 自动导入vue、element-plus api，无需手动import
+2. 代码校验双保险：
+   - ESLint：代码格式、语法规范
+   - `vue-tsc --noEmit`：全量TS类型检查，构建前必须通过
+3. 状态管理：全局仅 Pinia，所有跨组件状态、本地缓存全部使用 `pinia-plugin-persistedstate`，禁止localStorage原生封装
+
+### 5. 工具统一标准
+- 日期：全部业务时间处理使用 dayjs，禁止 new Date / moment
+- 请求：统一封装axios实例，统一拦截器、错误处理
+- 二维码生成/解析：qrcode生成、jsqr解析，不混用其他qr库
+- 页面截图导出：html-to-image + html2canvas 配套使用
+
+## 三、配套 vite.config.ts 标准配置（贴合本栈）
+```typescript
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import path from 'path'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    AutoImport({
+      imports: ['vue', 'vue-router', 'pinia'],
+      resolvers: [ElementPlusResolver()],
+      dts: 'src/types/auto-imports.d.ts'
+    }),
+    Components({
+      resolvers: [ElementPlusResolver()],
+      dts: 'src/types/components.d.ts'
+    })
+  ],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src')
+    }
+  },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        additionalData: `@import "@/assets/styles/var.scss";`
+      }
+    }
+  }
+})
+```
+
+## 四、tsconfig.json 核心配置（适配Vue3+TS5.9）
+```json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] }
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}
+```
+
+## 五、package.json 脚本规范
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "lint": "eslint src/**/*.{ts,vue}",
+    "lint:fix": "eslint src/**/*.{ts,vue} --fix"
+  }
+}
+```
+
+## 六、目录分层规范（遵循kebab-case命名）
+```
+src
+├── api                # axios接口请求，文件：user-api.ts
+├── assets
+│   ├── images
+│   └── styles         # scss全局样式
+├── components         # 公共组件，user-card.vue
+├── composables        # 组合式函数 use-table.ts
+├── router             # vue-router5 路由配置
+├── stores             # pinia状态模块 user-store.ts
+├── types              # ts全局类型定义
+├── utils              # 工具函数 dayjs-util.ts
+├── views              # 页面视图 order-list.vue
+└── App.vue / main.ts
+```
+
+## 七、禁止行为汇总（开发红线）
+1. ❌ 不允许写 Vue2 Options API、mixins
+2. ❌ 不允许使用webpack、vue-cli构建
+3. ❌ 不允许原生css、less、stylus
+4. ❌ 不允许引入栈外第三方依赖（如antd、vant、moment等）
+5. ❌ 不允许文件名驼峰、大驼峰（UserLogin.vue）
+6. ❌ 不允许原生localStorage持久化状态，必须pinia持久化插件
+7. ❌ 不允许不用dayjs处理日期、不用axios发请求
+8. ❌ 不允许跳过vue-tsc类型检查直接打包
